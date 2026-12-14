@@ -7,6 +7,7 @@ import { PullRequestStatus } from 'azure-devops-node-api/interfaces/GitInterface
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { ClosedState, DashboardCategory, DashboardEntry } from './app';
+import { matchesPullRequestFilter, parseFilterTerms } from '../../src/common/pullRequestFilter';
 import { getStatus } from '../components/header';
 import { copyIcon } from '../components/icon';
 import { REVIEW_STATE_ICON, VOTE_STATE_TEXT } from '../components/reviewer';
@@ -20,6 +21,22 @@ type Tab = 'open' | 'closed';
 function entryTimestamp(entry: DashboardEntry, field: SortField): number {
 	const value = field === 'activity' ? entry.activityAt ?? entry.createdAt : entry.createdAt;
 	return value ? new Date(value).getTime() : 0;
+}
+
+function filterEntries(entries: DashboardEntry[], terms: readonly string[]): DashboardEntry[] {
+	return entries.filter(entry =>
+		matchesPullRequestFilter(
+			{
+				number: entry.number,
+				title: entry.title,
+				sourceBranch: entry.sourceBranch,
+				targetBranch: entry.targetBranch,
+				author: entry.author.name,
+				repo: entry.repoLabel,
+			},
+			terms,
+		),
+	);
 }
 
 function sortEntries(entries: DashboardEntry[], field: SortField, direction: SortDirection): DashboardEntry[] {
@@ -52,6 +69,8 @@ export function Dashboard({
 	const [sortField, setSortField] = useState<SortField>('activity');
 	const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 	const [tab, setTab] = useState<Tab>('open');
+	const [search, setSearch] = useState('');
+	const terms = parseFilterTerms(search);
 
 	// Closed PRs load only once the Closed tab is actually visited - not on dashboard open, and not
 	// merely because ClosedSection is mounted (it stays mounted across tab switches; see below).
@@ -64,11 +83,25 @@ export function Dashboard({
 	}, [tab, closed, onLoadMoreClosed]);
 
 	const total = categories.reduce((sum, category) => sum + category.entries.length, 0);
+	const filteredCategories = categories.map(category => ({
+		...category,
+		entries: filterEntries(category.entries, terms),
+	}));
+	const filteredTotal = filteredCategories.reduce((sum, category) => sum + category.entries.length, 0);
+	const filteredClosed = closed && { ...closed, entries: filterEntries(closed.entries, terms) };
 	return (
 		<div id="dashboard">
 			<div className="dashboard-header">
 				<h1>Pull Request Dashboard</h1>
 				<div className="dashboard-header-actions">
+					<input
+						type="search"
+						className="dashboard-search"
+						placeholder="Filter by title, number, branch, author…"
+						aria-label="Filter pull requests"
+						value={search}
+						onChange={e => setSearch(e.target.value)}
+					/>
 					<label className="dashboard-sort-label">
 						Sort by
 						<select value={sortField} onChange={e => setSortField(e.target.value as SortField)}>
@@ -111,23 +144,29 @@ export function Dashboard({
 			<div className={tab === 'open' ? '' : 'hidden'}>
 				{total === 0 ? (
 					<div className="dashboard-empty">No pull requests found across the repos in this workspace.</div>
-				) : (
-					categories.map(category => (
-						<CategorySection
-							key={category.type}
-							category={category}
-							sortField={sortField}
-							sortDirection={sortDirection}
-							onLoadMore={onLoadMore}
-							onOpenPullRequest={onOpenPullRequest}
-							onCopyLink={onCopyLink}
-						/>
-					))
-				)}
+				) : null}
+				{filteredTotal === 0 && total > 0 ? (
+					<div className="dashboard-empty">No pull requests match "{search.trim()}".</div>
+				) : null}
+				{total > 0
+					? filteredCategories.map(category => (
+							<CategorySection
+								key={category.type}
+								category={category}
+								sortField={sortField}
+								sortDirection={sortDirection}
+								onLoadMore={onLoadMore}
+								onOpenPullRequest={onOpenPullRequest}
+								onCopyLink={onCopyLink}
+							/>
+					  ))
+					: null}
 			</div>
 			<div className={tab === 'closed' ? '' : 'hidden'}>
 				<ClosedSection
-					closed={closed}
+					closed={filteredClosed}
+					loadedCount={closed?.entries.length ?? 0}
+					filtered={terms.length > 0}
 					sortField={sortField}
 					sortDirection={sortDirection}
 					onLoadMoreClosed={onLoadMoreClosed}
@@ -192,6 +231,8 @@ function CategorySection({
 // .hidden toggle in Dashboard) so a plain mount can't be used as the "tab opened" signal.
 function ClosedSection({
 	closed,
+	loadedCount,
+	filtered,
 	sortField,
 	sortDirection,
 	onLoadMoreClosed,
@@ -199,6 +240,9 @@ function ClosedSection({
 	onCopyLink,
 }: Readonly<{
 	closed: ClosedState | undefined;
+	// Unfiltered count: re-arms the scroll sentinel after every page, even one with no matches.
+	loadedCount: number;
+	filtered: boolean;
 	sortField: SortField;
 	sortDirection: SortDirection;
 	onLoadMoreClosed: () => void;
@@ -229,7 +273,7 @@ function ClosedSection({
 		observer.observe(sentinel);
 		return () => observer.disconnect();
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- re-arm only when the sentinel could re-enter view (a page just landed)
-	}, [closed?.entries.length, hasMore]);
+	}, [loadedCount, hasMore]);
 
 	if (!closed) {
 		return (
@@ -259,7 +303,11 @@ function ClosedSection({
 					/>
 				))}
 			</div>
-			{!hasMore && entries.length === 0 ? <div className="dashboard-empty">No closed pull requests found.</div> : null}
+			{!hasMore && entries.length === 0 ? (
+				<div className="dashboard-empty">
+					{filtered ? 'No closed pull requests match the filter.' : 'No closed pull requests found.'}
+				</div>
+			) : null}
 			<div ref={sentinelRef} className="dashboard-scroll-sentinel">
 				{sentinelText}
 			</div>

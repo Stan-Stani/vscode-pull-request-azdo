@@ -13,6 +13,7 @@ import { PRType } from '../../azdo/interface';
 import { RepositoriesManager } from '../../azdo/repositoriesManager';
 import { ITelemetry } from '../../common/telemetry';
 import { DashboardEntry, fetchDashboardCategory, getActivityDate } from '../dashboardData';
+import { getPullRequestListFilter } from '../pullRequestListFilter';
 
 // Cross-repo counterpart to CategoryTreeNode: fetches the same category from every repo in the
 // workspace and merges the results into one flat list instead of one subtree per repo.
@@ -116,12 +117,18 @@ export class DashboardCategoryTreeNode extends TreeNode implements vscode.TreeIt
 		});
 
 		if (sorted.length) {
-			const nodes: TreeNode[] = sorted.map(
-				({ folderManager, pr }) =>
-					new DashboardPRNode(this, folderManager, pr, path.basename(folderManager.repository.rootUri.fsPath)),
-			);
+			const filter = getPullRequestListFilter();
+			const nodes: TreeNode[] = sorted
+				.map(entry => ({ ...entry, repoLabel: path.basename(entry.folderManager.repository.rootUri.fsPath) }))
+				.filter(({ pr, repoLabel }) => !filter || filter.matches(pr, repoLabel))
+				.map(({ folderManager, pr, repoLabel }) => new DashboardPRNode(this, folderManager, pr, repoLabel));
+			if (nodes.length === 0) {
+				nodes.push(new PRCategoryActionNode(this, PRCategoryActionType.NoFilterMatches));
+			}
 			if (this._unsearchedFolderManagers.size > 0) {
-				nodes.push(new PRCategoryActionNode(this, PRCategoryActionType.TryOtherRemotes, this, 'azdopr.dashboardLoadMore'));
+				nodes.push(
+					new PRCategoryActionNode(this, PRCategoryActionType.TryOtherRemotes, this, 'azdopr.dashboardLoadMore'),
+				);
 			}
 			this.childrenDisposables = nodes;
 			return nodes;

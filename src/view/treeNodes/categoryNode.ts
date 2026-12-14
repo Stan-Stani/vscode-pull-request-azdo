@@ -12,6 +12,7 @@ import { PullRequestModel } from '../../azdo/pullRequestModel';
 import { AuthenticationError } from '../../common/authentication';
 import { ITelemetry } from '../../common/telemetry';
 import { formatError } from '../../common/utils';
+import { getPullRequestListFilter } from '../pullRequestListFilter';
 
 export enum PRCategoryActionType {
 	Empty,
@@ -24,6 +25,7 @@ export enum PRCategoryActionType {
 	NoMatchingRemotes,
 	ConfigureRemotes,
 	Initializing,
+	NoFilterMatches,
 }
 
 export class PRCategoryActionNode extends TreeNode implements vscode.TreeItem {
@@ -96,6 +98,14 @@ export class PRCategoryActionNode extends TreeNode implements vscode.TreeItem {
 				break;
 			case PRCategoryActionType.Initializing:
 				this.label = 'Loading...';
+				break;
+			case PRCategoryActionType.NoFilterMatches:
+				this.label = `No pull requests match "${getPullRequestListFilter()?.text ?? ''}"`;
+				this.command = {
+					title: 'Clear Filter',
+					command: 'azdopr.clearPullRequestFilter',
+					arguments: [],
+				};
 				break;
 			default:
 				break;
@@ -266,9 +276,13 @@ export class CategoryTreeNode extends TreeNode implements vscode.TreeItem {
 		}
 
 		if (this.prs && this.prs.length) {
-			const nodes: TreeNode[] = this.prs.map(
-				prItem => new PRNode(this, this._folderRepoManager, prItem, this._type === PRType.LocalPullRequest),
-			);
+			const filter = getPullRequestListFilter();
+			const nodes: TreeNode[] = this.prs
+				.filter(prItem => !filter || filter.matches(prItem))
+				.map(prItem => new PRNode(this, this._folderRepoManager, prItem, this._type === PRType.LocalPullRequest));
+			if (nodes.length === 0) {
+				nodes.push(new PRCategoryActionNode(this, PRCategoryActionType.NoFilterMatches));
+			}
 			if (hasMorePages) {
 				nodes.push(new PRCategoryActionNode(this, PRCategoryActionType.More, this));
 			} else if (hasUnsearchedRepositories) {

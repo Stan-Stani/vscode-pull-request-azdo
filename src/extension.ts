@@ -32,6 +32,7 @@ import { getInMemPRContentProvider } from './view/inMemPRContentProvider';
 import { PullRequestChangesTreeDataProvider } from './view/prChangesTreeDataProvider';
 import { PullRequestDashboardTreeDataProvider } from './view/prDashboardTreeDataProvider';
 import { PullRequestsTreeDataProvider } from './view/prsTreeDataProvider';
+import { PullRequestListFilter, setPullRequestListFilter } from './view/pullRequestListFilter';
 import { ReviewManager } from './view/reviewManager';
 import { ReviewsManager } from './view/reviewsManager';
 
@@ -418,6 +419,19 @@ export async function activate(context: vscode.ExtensionContext): Promise<GitApi
 
 	const dashboardTree = new PullRequestDashboardTreeDataProvider(telemetry);
 	context.subscriptions.push(dashboardTree);
+
+	const prListFilter = new PullRequestListFilter(context.workspaceState, context.globalState);
+	prListFilter.registerCommands();
+	prListFilter.attachViews([prTree.view, dashboardTree.view]);
+	setPullRequestListFilter(prListFilter);
+	context.subscriptions.push(
+		prListFilter,
+		prListFilter.onDidChange(() => {
+			prTree.refresh();
+			dashboardTree.refresh();
+		}),
+		{ dispose: () => setPullRequestListFilter(undefined) },
+	);
 
 	context.subscriptions.push(
 		vscode.workspace.registerTextDocumentContentProvider(URI_SCHEME_PR, getInMemPRContentProvider()),

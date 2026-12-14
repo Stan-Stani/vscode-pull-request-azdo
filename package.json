@@ -467,6 +467,24 @@
 				"category": "AzDO Pull Requests"
 			},
 			{
+				"command": "azdopr.filterPullRequests",
+				"title": "Filter Pull Requests...",
+				"icon": "$(filter)",
+				"category": "AzDO Pull Requests"
+			},
+			{
+				"command": "azdopr.editPullRequestFilter",
+				"title": "Change Pull Request Filter...",
+				"icon": "$(filter-filled)",
+				"category": "AzDO Pull Requests"
+			},
+			{
+				"command": "azdopr.clearPullRequestFilter",
+				"title": "Clear Pull Request Filter",
+				"icon": "$(clear-all)",
+				"category": "AzDO Pull Requests"
+			},
+			{
 				"command": "azdopr.setFileListLayoutAsTree",
 				"title": "Toggle View Mode",
 				"icon": "$(list-tree)",
@@ -725,6 +743,18 @@
 					"when": "gitOpenRepositoryCount != 0 && azdo:authenticated && azdo:hasAzdoRemotes"
 				},
 				{
+					"command": "azdopr.filterPullRequests",
+					"when": "gitOpenRepositoryCount != 0 && azdo:authenticated && azdo:hasAzdoRemotes"
+				},
+				{
+					"command": "azdopr.editPullRequestFilter",
+					"when": "false"
+				},
+				{
+					"command": "azdopr.clearPullRequestFilter",
+					"when": "azdo:prListFiltered"
+				},
+				{
 					"command": "azdopr.openDashboardPage",
 					"when": "gitOpenRepositoryCount != 0 && azdo:authenticated && azdo:hasAzdoRemotes"
 				},
@@ -832,6 +862,21 @@
 					"command": "azdopr.openPullRequestInAzdo",
 					"when": "view == azdo:activePullRequest && azdo:hasAzdoRemotes",
 					"group": "navigation"
+				},
+				{
+					"command": "azdopr.filterPullRequests",
+					"when": "gitOpenRepositoryCount != 0 && azdo:initialized && view =~ /^azdopr(Dashboard)?:azdo$/ && !azdo:prListFiltered",
+					"group": "navigation@0"
+				},
+				{
+					"command": "azdopr.editPullRequestFilter",
+					"when": "gitOpenRepositoryCount != 0 && azdo:initialized && view =~ /^azdopr(Dashboard)?:azdo$/ && azdo:prListFiltered",
+					"group": "navigation@0"
+				},
+				{
+					"command": "azdopr.clearPullRequestFilter",
+					"when": "gitOpenRepositoryCount != 0 && azdo:initialized && view =~ /^azdopr(Dashboard)?:azdo$/ && azdo:prListFiltered",
+					"group": "navigation@0"
 				}
 			],
 			"view/item/context": [

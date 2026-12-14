@@ -28,6 +28,20 @@
 	gap: var(--azdo-space-3);
 }
 
+.dashboard-search {
+	width: 220px;
+	background: var(--vscode-input-background);
+	color: var(--vscode-input-foreground);
+	border: 1px solid var(--vscode-input-border, var(--azdo-border));
+	border-radius: var(--azdo-radius-md);
+	padding: 2px var(--azdo-space-2);
+}
+
+.dashboard-search:focus {
+	outline: 1px solid var(--vscode-focusBorder);
+	outline-offset: -1px;
+}
+
 .dashboard-sort-label {
 	display: flex;
 	align-items: center;
