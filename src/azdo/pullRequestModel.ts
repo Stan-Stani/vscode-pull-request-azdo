@@ -1079,6 +1079,11 @@ export class PullRequestModel implements IPullRequestModel {
 		if (!this.item.head?.exists) {
 			target.version = this.item.lastMergeSourceCommit?.commitId;
 			base.version = this.item.lastMergeTargetCommit?.commitId;
+		} else if (!this.item.base?.exists) {
+			// Target branch deleted while the source branch lives on (e.g. a stacked PR whose parent
+			// merged with "delete source branch"): base.sha is '' and the diff API rejects the request.
+			// The last merge's target commit is the target's final tip, so diff against that.
+			base.version = this.item.lastMergeTargetCommit?.commitId;
 		}
 
 		// Find mergebase to be used later. getMergeBases returns an empty array (not an error) when
