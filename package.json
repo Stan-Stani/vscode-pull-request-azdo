@@ -467,6 +467,12 @@
 				"category": "AzDO Pull Requests"
 			},
 			{
+				"command": "azdopr.switchToPullRequest",
+				"title": "Switch to Pull Request...",
+				"icon": "$(arrow-swap)",
+				"category": "AzDO Pull Requests"
+			},
+			{
 				"command": "azdopr.filterPullRequests",
 				"title": "Filter Pull Requests...",
 				"icon": "$(filter)",
@@ -743,6 +749,10 @@
 					"when": "gitOpenRepositoryCount != 0 && azdo:authenticated && azdo:hasAzdoRemotes"
 				},
 				{
+					"command": "azdopr.switchToPullRequest",
+					"when": "gitOpenRepositoryCount != 0 && azdo:authenticated && azdo:hasAzdoRemotes"
+				},
+				{
 					"command": "azdopr.filterPullRequests",
 					"when": "gitOpenRepositoryCount != 0 && azdo:authenticated && azdo:hasAzdoRemotes"
 				},
@@ -876,6 +886,11 @@
 				{
 					"command": "azdopr.clearPullRequestFilter",
 					"when": "gitOpenRepositoryCount != 0 && azdo:initialized && view =~ /^azdopr(Dashboard)?:azdo$/ && azdo:prListFiltered",
+					"group": "navigation@0"
+				},
+				{
+					"command": "azdopr.switchToPullRequest",
+					"when": "gitOpenRepositoryCount != 0 && azdo:initialized && view =~ /^azdopr(Dashboard)?:azdo$/",
 					"group": "navigation@0"
 				}
 			],

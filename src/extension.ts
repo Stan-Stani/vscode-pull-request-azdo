@@ -35,6 +35,7 @@ import { PullRequestsTreeDataProvider } from './view/prsTreeDataProvider';
 import { PullRequestListFilter, setPullRequestListFilter } from './view/pullRequestListFilter';
 import { ReviewManager } from './view/reviewManager';
 import { ReviewsManager } from './view/reviewsManager';
+import { registerSwitchPullRequestCommand } from './view/switchPullRequest';
 
 const aiKey: string = '00000000-0000-0000-0000-000000000000';
 
@@ -168,6 +169,7 @@ async function init(
 	tree.initialize(reposManager);
 	dashboardTree.initialize(reposManager);
 	registerCommands(context, reposManager, reviewManagers, workItem, userManager, telemetry, credentialStore, tree);
+	context.subscriptions.push(registerSwitchPullRequestCommand(reposManager));
 	// Subscribed only now: refreshCredentials needs reposManager and reviewManagers to exist.
 	context.subscriptions.push(credentialStore.onDidFindSession(refreshCredentials));
 
